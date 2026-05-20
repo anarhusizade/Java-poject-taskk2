@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Task 2 Products</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 30px;
+        }
+
+        input, button {
+            padding: 6px;
+            margin: 3px;
+        }
+
+        a {
+            margin-right: 12px;
+        }
+
+        table {
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            border: 1px solid black;
+            padding: 8px 14px;
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Products</h1>
+
+<form id="productForm">
+    <input id="productId" type="number" placeholder="id">
+    <input id="productName" type="text" placeholder="name" required>
+    <button type="submit">Save</button>
+    <button type="button" id="clearButton">Clear</button>
+</form>
+
+<p>
+    <a href="/swagger-ui/index.html">Swagger</a>
+    <a href="/v3/api-docs">Api docs</a>
+    <a href="/console">H2 console</a>
+</p>
+
+<table>
+    <thead>
+    <tr>
+        <th>Id</th>
+        <th>Name</th>
+        <th>Action</th>
+    </tr>
+    </thead>
+    <tbody id="products"></tbody>
+</table>
+
+<script>
+    const apiUrl = '/api/v1/products';
+    const form = document.getElementById('productForm');
+    const idInput = document.getElementById('productId');
+    const nameInput = document.getElementById('productName');
+    const tableBody = document.getElementById('products');
+
+    async function loadProducts() {
+        const response = await fetch(apiUrl);
+        const products = await response.json();
+        tableBody.innerHTML = '';
+
+        for (const product of products) {
+            const row = document.createElement('tr');
+            row.appendChild(makeCell(product.id));
+            row.appendChild(makeCell(product.name));
+
+            const buttons = document.createElement('td');
+            buttons.appendChild(makeButton('Edit', () => editProduct(product)));
+            buttons.appendChild(makeButton('Delete', () => deleteProduct(product.id)));
+
+            row.appendChild(buttons);
+            tableBody.appendChild(row);
+        }
+    }
+
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+
+        const id = idInput.value;
+        const method = id ? 'PUT' : 'POST';
+        const url = id ? `${apiUrl}/${id}` : apiUrl;
+
+        await fetch(url, {
+            method: method,
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({name: nameInput.value})
+        });
+
+        form.reset();
+        await loadProducts();
+    });
+
+    document.getElementById('clearButton').addEventListener('click', () => {
+        form.reset();
+    });
+
+    function makeCell(text) {
+        const cell = document.createElement('td');
+        cell.textContent = text;
+        return cell;
+    }
+
+    function makeButton(text, action) {
+        const button = document.createElement('button');
+        button.textContent = text;
+        button.addEventListener('click', action);
+        return button;
+    }
+
+    function editProduct(product) {
+        idInput.value = product.id;
+        nameInput.value = product.name;
+    }
+
+    async function deleteProduct(id) {
+        await fetch(`${apiUrl}/${id}`, {method: 'DELETE'});
+        await loadProducts();
+    }
+
+    loadProducts();
+</script>
+</body>
+</html>
